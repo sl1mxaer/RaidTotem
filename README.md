@@ -1,5 +1,32 @@
 # FantaRaidTotems
 
-Independent raid totem assignment tool for World of Warcraft: Forever, inspired by the workflow of RaidTotems by Xianghar. No original source code or assets are included.
+Independent World of Warcraft: Forever raid/party assignment addon, inspired by the functional workflow of RaidTotems by Xianghar. No original source, XML, artwork or bundled libraries are included. The uploaded reference was RaidTotems 1.4 for client 4.3 (Interface 40300).
 
-Development takes place on `dev`. The main branch does not yet contain a runtime-tested release.
+**Status: 0.1.0-alpha.1 — first runtime test candidate, not a stable release.**
+
+- /rtt, /raidtotems, /fantaraidtotems
+- One row per shaman, subgroup, talent summary/inspection, four totem assignments and Earth Shield target (including main tanks).
+- Party/raid and whisper distribution, custom channels, version handshake, best-effort historical RAIDTOTEMS protocol 103 for unambiguous single-token names.
+- Named presets, saved settings, optional FantaRTT castsequence macro and native three-page multicast bar setup via explicit Apply to self.
+- English and Russian UI; spell names use the game locale.
+- No external libraries or combat log. Protected mutations and messaging are disabled in combat; inaccessible data is not used.
+
+## Installation
+
+Clone the dev branch into an AddOns folder named exactly FantaRaidTotems (the repository itself is named RaidTotem).
+
+`git clone --branch dev https://github.com/sl1mxaer/RaidTotem.git FantaRaidTotems`
+
+## Current limitations
+
+Client source reviewed: Gethe/wow-ui-source, forever, 1.60.1.71346. Interface 16001 is the previously runtime-confirmed project baseline; verify /dump select(4,GetBuildInfo()).
+Actual game testing is required. Native multicast setters, macro APIs, talent inspection and chat restrictions are not assumed working solely from source. Empty multicast slots are not cleared automatically. No spell is cast by the addon. Earth Shield target is an assignment only, not a claim that the shaman has learned it. The legacy protocol does not support names containing whitespace, and third-party integrations (TotemTimers/oRA/LDB) have not been tested or fully implemented. Talent inspection is throttled and optional; no automatic combat inspection. Received assignments do not automatically modify a player's macro or bar; the player explicitly applies them. Incoming group messages are ignored while restricted/in combat. The original 4.3 talent icons are replaced with Forever trait-tree points and learned talent details. Third-party legacy protocol acceptance requires runtime validation.
+
+## Sources
+
+- https://github.com/Gethe/wow-ui-source/tree/forever
+- https://github.com/bverger/ForeverTotems (API reference only)
+- https://www.wowhead.com/forever/spells/abilities/shaman/name%3Atotem
+- https://warcraft.wiki.gg/wiki/API_SetMultiCastSpell
+
+See TESTING.md for the initial verification procedure.

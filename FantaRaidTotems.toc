@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: FantaRaidTotems
+## Notes: Raid and party totem assignments for World of Warcraft: Forever
+## Author: Fanta
+## Version: 0.1.0-alpha.1
+## SavedVariables: FantaRaidTotemsDB
+## OptionalDeps: TotemTimers
+Data.lua
+Core.lua
+Talents.lua
+UI.lua

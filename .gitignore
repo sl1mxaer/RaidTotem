@@ -1,0 +1,9 @@
+*.zip
+*.log
+*.bak
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+dist/
+WTF/
