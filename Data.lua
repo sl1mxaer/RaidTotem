@@ -143,3 +143,71 @@ local optionTips={
     },
 }
 for k,v in pairs(optionTips[GetLocale()] or optionTips.enUS) do A.L[k]=v end
+
+
+-- Scope describes recipients, not stacking or effective range. Duplicate
+-- warnings are advisory, especially for healing, dispels and split raids.
+-- Forever: Oct 15 beta notes (raid-wide buffs), current spell descriptions.
+A.totemScope = {
+    [3599]="utility",[8227]="raid",[8190]="utility",[8181]="raid",
+    [8071]="party",[2484]="utility",[5730]="utility",[8075]="raid",[8143]="party",
+    [5394]="party",[5675]="party",[8166]="party",[8170]="party",[8184]="raid",[16190]="party",
+    [8512]="raid",[8835]="raid",[8177]="party",[10595]="raid",[15107]="party",[6495]="utility",
+}
+A.exclusiveTotems = { [8227]={[8512]=true}, [8512]={[8227]=true} }
+
+local conflictLocale = {
+    enUS={
+        scopeRaid="Raid-wide",scopeParty="Party only",scopeUtility="Combat / utility",
+        scopeRaidTip="Affects raid members within range, not necessarily everyone at once.",
+        scopePartyTip="Affects the shaman's own subgroup within range.",
+        scopeUtilityTip="Damage, enemy control or individual utility; duplicates are not flagged.",
+        warnParty="Party totem duplicates",warnRaid="Raid totem duplicates",warnExclusive="Exclusive buffs",
+        warnPartyTip="Warn if two shamans in the same subgroup have the same party totem assigned. Some effects may stack or be useful in rotation.",
+        warnRaidTip="Warn about repeated raid-wide totems anywhere in the raid. Separate locations may justify duplicates.",
+        warnExclusiveTip="Warn about simultaneous Windfury and Flametongue totem assignments; the buffs are mutually exclusive.",
+        conflictHeading="Assignment warnings", conflictCount="Warnings: %d pairs (hover marked totems)",
+        conflictNone="No assignment warnings", conflictUnknown="Warnings unavailable until roster is readable",
+        duplicateParty="Same party totem, group %d: %s (%s)",
+        duplicateRaid="Same raid-wide totem: %s (group %d)",
+        exclusive="Exclusive buff: %s — %s (group %d)",
+        potential="Advisory only. Range, stacking and encounter strategy are not evaluated.",
+        unknownPeer="Compatibility not confirmed",
+    },
+    ruRU={
+        scopeRaid="Рейдовые",scopeParty="Групповые",scopeUtility="Боевые и вспомогательные",
+        scopeRaidTip="Действует на участников рейда в радиусе тотема.",
+        scopePartyTip="Действует на участников своей подгруппы в радиусе тотема.",
+        scopeUtilityTip="Урон, контроль противников или индивидуальное применение. Совпадения не подсвечиваются.",
+        warnParty="Дубли групповых тотемов",warnRaid="Дубли рейдовых тотемов",warnExclusive="Несовместимые усиления",
+        warnPartyTip="Предупреждает, если два шамана одной подгруппы получили одинаковый групповой тотем. Некоторые эффекты могут суммироваться или использоваться по очереди.",
+        warnRaidTip="Предупреждает о повторе рейдового тотема в любой подгруппе. На разнесённых позициях повтор может быть полезен.",
+        warnExclusiveTip="Предупреждает о совместном назначении тотемов неистовства ветра и языка пламени: их усиления взаимоисключающие.",
+        conflictHeading="Проверка назначений", conflictCount="Предупреждения: %d пар (наведите на отмеченные тотемы)",
+        conflictNone="Конфликтов назначений не обнаружено", conflictUnknown="Проверка недоступна: состав группы не подтверждён",
+        duplicateParty="Дубль в группе %d: %s (%s)",
+        duplicateRaid="Дубль рейдового тотема: %s (группа %d)",
+        exclusive="Несовместимое усиление: %s — %s (группа %d)",
+        potential="Это предупреждение, а не запрет. Радиус, суммирование и тактика боя не учитываются.",
+        unknownPeer="Совместимость не подтверждена",
+    },
+    deDE={
+        scopeRaid="Schlachtzug",scopeParty="Nur Gruppe",scopeUtility="Kampf / Hilfsmittel",
+        scopeRaidTip="Wirkt auf Schlachtzugsmitglieder in Reichweite.",scopePartyTip="Wirkt auf die eigene Gruppe in Reichweite.",scopeUtilityTip="Schaden, Kontrolle oder individueller Nutzen; keine Duplikatwarnung.",
+        warnParty="Gruppentotem-Duplikate",warnRaid="Schlachtzugtotem-Duplikate",warnExclusive="Exklusive Stärkungen",
+        warnPartyTip="Warnt bei gleichen Gruppentotems in derselben Gruppe.",warnRaidTip="Warnt bei gleichen Schlachtzugtotems; getrennte Standorte können sinnvoll sein.",warnExclusiveTip="Warnt bei Windzorn und Flammenzunge zusammen.",
+        conflictHeading="Zuweisungsprüfung",conflictCount="Warnungen: %d Paare (markierte Totems)",conflictNone="Keine Warnungen",conflictUnknown="Gruppenliste nicht verfügbar",
+        duplicateParty="Gleiches Gruppentotem, Gruppe %d: %s (%s)",duplicateRaid="Gleiches Schlachtzugtotem: %s (Gruppe %d)",exclusive="Exklusive Stärkung: %s — %s (Gruppe %d)",
+        potential="Nur Hinweis. Reichweite, Stapelung und Taktik werden nicht geprüft.",unknownPeer="Kompatibilität nicht bestätigt",
+    },
+    frFR={
+        scopeRaid="Raid",scopeParty="Groupe uniquement",scopeUtility="Combat / utilitaire",
+        scopeRaidTip="Affecte le raid à portée.",scopePartyTip="Affecte le sous-groupe du chaman à portée.",scopeUtilityTip="Dégâts, contrôle ou utilité individuelle; pas d'alerte de doublon.",
+        warnParty="Doublons de groupe",warnRaid="Doublons de raid",warnExclusive="Bonus exclusifs",
+        warnPartyTip="Signale les mêmes totems de groupe dans le même sous-groupe.",warnRaidTip="Signale les doublons de raid; des positions séparées peuvent les justifier.",warnExclusiveTip="Signale Furie-des-vents et Langue de feu ensemble.",
+        conflictHeading="Contrôle des attributions",conflictCount="Alertes : %d paires (totems marqués)",conflictNone="Aucune alerte",conflictUnknown="Liste du groupe indisponible",
+        duplicateParty="Doublon, groupe %d : %s (%s)",duplicateRaid="Doublon de raid : %s (groupe %d)",exclusive="Bonus exclusif : %s — %s (groupe %d)",
+        potential="Avertissement seulement. Portée, cumul et stratégie non évalués.",unknownPeer="Compatibilité non confirmée",
+    },
+}
+for k,v in pairs(conflictLocale[GetLocale()] or conflictLocale.enUS) do A.L[k]=v end

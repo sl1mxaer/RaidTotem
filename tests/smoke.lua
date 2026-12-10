@@ -57,7 +57,7 @@ end
 function SetMultiCastSpell(slot,id) assert(not combat); bar[slot]=id end
 SlashCmdList={}
 DEFAULT_CHAT_FRAME={AddMessage=function() end}
-for _,file in ipairs({"Data.lua","Core.lua","UI.lua"}) do
+for _,file in ipairs({"Data.lua","Core.lua","Conflicts.lua","UI.lua"}) do
     assert(loadfile(file))
 end
 for _,file in ipairs({"Data.lua","Core.lua"}) do

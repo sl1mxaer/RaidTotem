@@ -2,7 +2,7 @@
 
 Independent World of Warcraft: Forever raid/party assignment addon, inspired by the functional workflow of RaidTotems by Xianghar. No original source, XML, artwork or bundled libraries are included. The uploaded reference was RaidTotems 1.4 for client 4.3 (Interface 40300).
 
-**Status: 0.1.0-alpha.3 — Forever-specific catalogue and streamlined UI, not a stable release.**
+**Status: 0.1.0-alpha.4 — scope and assignment warnings, not a stable release.**
 
 - /rtt, /raidtotems, /fantaraidtotems
 - Minimap launcher: left click toggles the window, right click sends assignments; drag to move. Uses the shared LibDataBroker/LibDBIcon libraries when loaded at initialization, otherwise a named native minimap button for collector discovery. Position is saved. No required libraries.
@@ -35,3 +35,7 @@ See TESTING.md for the initial verification procedure.
 ## Test release
 
 Download the installable FantaRaidTotems ZIP from https://github.com/sl1mxaer/RaidTotem/releases (not Source code). The alpha.3 migration preserves valid assignments and presets, removes retired Earth Shield data and invalid totems. The 21-spell catalogue excludes unconfirmed Decoy Totem; confirm actual learned spell IDs and element slots with `/rtt totems` on a shaman. The legacy wire target field remains an ignored placeholder for alpha.2 compatibility. Settings use checkboxes and localized tooltips.
+
+## Alpha.4: assignment warnings
+
+Classifies all 21 catalogue entries by raid, party or utility. Checks duplicates within the same subgroup, raid-wide duplicates, and Windfury/Flametongue exclusive buffs (including on the same shaman). Each rule can be disabled. Advisory only: actual range, aura uptime and stacking are not evaluated. Sources: https://wowforevercodex.com/blog/2026-10-16-wow-forever-raid-wide-buffs and https://www.wowhead.com/forever/changes/spellbook/shaman/stoneskin-totem. Group scope and stacking should be verified in the client. A release-request file triggers only the explicitly requested alpha.4 build; ordinary changes to code or TOC do not publish.

@@ -19,3 +19,10 @@
 - Confirm the 4 element menus contain 4 Fire, 5 Earth, 6 Water and 6 Air totems (spell names resolved from client; unavailable IDs may be hidden). Mana Tide requires learning it; Decoy is excluded pending runtime confirmation.
 - Verify no Earth Shield or talent columns/options remain. Hover every setting; toggle both checkboxes and reload. Test settings at different UI scales and in ruRU/enUS.
 - Verify upgrading alpha.2 preserves valid assignments, presets and minimap settings, but discards the obsolete target and invalid Decoy assignment. Exchange assignments with alpha.2 where the selected totems exist in both catalogues.
+
+## Alpha.4
+
+- Assign Mana Spring to two shamans in different subgroups (no warning); move one into the other's subgroup (both icons marked). Move back and verify the marks disappear.
+- Assign Strength of Earth to two shamans across subgroups (both marked); assign Searing to both (no warning). Test Windfury plus Flametongue, including on one shaman; Grace of Air must not conflict with either.
+- Toggle each warning separately; load a preset and receive assignments; check that conflicts involving a shaman beyond the visible page are included. Send remains enabled. Verify header rows are non-clickable and scope tooltips appear.
+- Verify spell scope and stacking in game; check UI at various scales. In combat or with unreadable roster, warnings are unavailable until roster refresh.

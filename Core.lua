@@ -109,7 +109,8 @@ function A.RefreshRoster()
         local group=1
         if isRaid and index then
             local _,_,sg=A.Try(GetRaidRosterInfo,index)
-            group=type(sg)=="number" and sg or 1
+            if type(sg)~="number" or sg<1 or sg>8 then return false end
+            group=sg
         end
         local m={key=key,short=short,unit=unit,class=class,group=group}
         if not nextBy[key] then
@@ -396,7 +397,7 @@ local function initDB()
     local d=FantaRaidTotemsDB
     if type(d)~="table" then d={} end
     local defaults={schemaVersion=2,assignments={},presets={},channel="NONE",whisper=true,
-        macro=true,page=0,macroBodies={}}
+        macro=true,page=0,macroBodies={},warnParty=true,warnRaid=true,warnExclusive=true}
     for k,v in pairs(defaults) do if type(d[k])~=type(v) then d[k]=v end end
     d.page=math.max(0,math.min(3,floor(d.page)))
     -- Migrate old assignments and presets without losing valid totems or settings.

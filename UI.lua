@@ -6,6 +6,11 @@ local offset=0
 local selectedPreset
 local deletePending
 local pageLabel,channelLabel,whisperButton,macroButton
+local warningChecks={}
+local warningStatus
+local scopes={"raid","party","utility"}
+local scopeKeys={raid="scopeRaid",party="scopeParty",utility="scopeUtility"}
+local scopeColors={raid={0.45,0.75,1},party={0.4,0.85,0.65},utility={0.88,0.73,0.46}}
 local VISIBLE=10
 local WIDTH=700
 local ROW=44
@@ -76,8 +81,11 @@ local function menuRender()
             b:SetText(e.label)
             b.icon:SetTexture(e.icon or nil)
             b.icon:SetShown(e.icon~=nil)
-            b:Show()
-        else b.entry=nil; b:Hide() end
+            if e.header then
+                b:Hide(); b.header:SetText(e.label)
+                local c=scopeColors[e.scope]; b.header:SetTextColor(c[1],c[2],c[3]); b.header:Show()
+            else b.header:Hide(); b:Show() end
+        else b.entry=nil; b:Hide(); b.header:Hide() end
     end
     menu:SetHeight(59+shown*24)
     menu.prev:SetEnabled(menuOffset>0)
@@ -97,23 +105,25 @@ local function openMenu(anchor,title,entries)
 end
 local function makeMenu()
     menu=CreateFrame("Frame",nil,main)
-    menu:SetSize(284,320)
+    menu:SetSize(336,320)
     menu:SetFrameStrata("TOOLTIP")
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
     menu:EnableMouseWheel(true)
     decorate(menu)
-    menu.heading=label(menu,"",10,-8,235)
+    menu.heading=label(menu,"",10,-8,286)
     local close=button(menu,"X",24,22,function() menu:Hide() end)
     close:SetPoint("TOPRIGHT",-4,-4)
     menu.items={}
     for i=1,12 do
-        local b=button(menu,"",264,24,function(self)
+        local b=button(menu,"",316,24,function(self)
             local e=self.entry
             menu:Hide()
             if e and e.run then e.run() end
         end)
         b:SetPoint("TOPLEFT",10,-28-(i-1)*24)
+        b.header=label(menu,"",13,-33-(i-1)*24,310,"GameFontNormalSmall")
+        b.header:Hide()
         b:GetFontString():SetJustifyH("LEFT")
         b.icon=b:CreateTexture(nil,"OVERLAY")
         b.icon:SetSize(18,18)
@@ -141,11 +151,20 @@ local function totemMenu(b)
     local key,slot=b.row.key,b.slot
     if not key then return end
     local entries={{label=L.none,icon=A.questionIcon,run=function() A.SetTotem(key,slot,0) end}}
-    for _,id in ipairs(A.elements[slot].spells) do
-        local spell,icon=A.Spell(id)
-        if spell then
-            local value=id
-            entries[#entries+1]={label=spell,icon=icon,run=function() A.SetTotem(key,slot,value) end}
+    for _,scope in ipairs(scopes) do
+        local group={}
+        for _,id in ipairs(A.elements[slot].spells) do
+            if A.totemScope[id]==scope then
+                local spell,icon=A.Spell(id)
+                if spell then
+                    local value=id
+                    group[#group+1]={label=spell,icon=icon,tooltip=A.ScopeTip(id),run=function() A.SetTotem(key,slot,value) end}
+                end
+            end
+        end
+        if #group>0 then
+            entries[#entries+1]={header=true,label=L[scopeKeys[scope]],scope=scope}
+            for _,e in ipairs(group) do entries[#entries+1]=e end
         end
     end
     openMenu(b,L[A.elements[slot].key],entries)
@@ -178,6 +197,9 @@ local function makeRow(i)
         local edge=b:CreateTexture(nil,"BACKGROUND")
         edge:SetPoint("TOPLEFT",-2,2); edge:SetPoint("BOTTOMRIGHT",2,-2)
         local c=ELEMENT_COLORS[slot]; edge:SetColorTexture(c[1],c[2],c[3],0.7)
+        b.edge=edge
+        b.alert=b:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+        b.alert:SetPoint("TOPRIGHT",5,5); b.alert:SetText("!"); b.alert:SetTextColor(1,0.35,0.2); b.alert:Hide()
         b:SetNormalTexture(A.questionIcon)
         b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square","ADD")
         b:SetPushedTexture("Interface\\Buttons\\UI-Quickslot-Depress")
@@ -187,7 +209,17 @@ local function makeRow(i)
             if not r.key then return end
             local id=A.Assignment(r.key)[self.slot]
             local text=A.SpellLabel(id)
-            tip(self,text,L[A.elements[self.slot].key])
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            GameTooltip:SetText(text)
+            local scope=A.ScopeLabel(id)
+            if scope then GameTooltip:AddLine(scope,0.65,0.85,1); GameTooltip:AddLine(A.ScopeTip(id),0.9,0.9,0.9,true) end
+            if self.warnings then
+                GameTooltip:AddLine(L.conflictHeading,1,0.45,0.2)
+                for _,line in ipairs(self.warnings) do GameTooltip:AddLine(line,1,0.75,0.45,true) end
+                GameTooltip:AddLine(L.potential,0.8,0.8,0.8,true)
+            end
+            GameTooltip:Show()
         end)
         b:SetScript("OnLeave",leave)
         r.totems[slot]=b
@@ -201,12 +233,14 @@ local function refreshOptions()
     channelLabel:SetText(channel=="GROUP" and L.group or channel=="NONE" and L.noChannel or channel:sub(9))
     whisperButton:SetChecked(A.db.whisper)
     macroButton:SetChecked(A.db.macro)
+    for key,b in pairs(warningChecks) do b:SetChecked(A.db[key]) end
     local page=A.db.page
     pageLabel:SetText(page==0 and L.page..": "..L.none or (A.Spell(A.callSpells[page]) or L.page.." "..page))
 end
 
 function A.Render()
     if not main or not main:IsShown() or not A.db then return end
+    local warnings,warningCount=A.CheckConflicts()
     local total=#A.shamans
     offset=math.max(0,math.min(offset,math.max(0,total-VISIBLE)))
     local count=math.max(1,math.min(VISIBLE,total))
@@ -225,13 +259,17 @@ function A.Render()
                 local _,icon=A.Spell(v[slot])
                 b:SetNormalTexture(icon or A.questionIcon)
                 b:GetNormalTexture():SetVertexColor(1,1,1,v[slot]==0 and 0.45 or 1)
+                b.warnings=warnings[m.key] and warnings[m.key][slot]
+                local c=ELEMENT_COLORS[slot]
+                if b.warnings then b.edge:SetColorTexture(1,0.25,0.18,1) else b.edge:SetColorTexture(c[1],c[2],c[3],0.7) end
+                b.alert:SetShown(b.warnings~=nil)
             end
             r:Show()
         else r.key=nil; r:Hide() end
     end
     empty:SetShown(total==0)
     if total==0 then empty:SetText(A.rosterOK and L.noShamans or L.noRoster) end
-    local h=bottom+100+(settings:IsShown() and 134 or 0)
+    local h=bottom+124+(settings:IsShown() and 208 or 0)
     main:SetHeight(h)
     main.footer:ClearAllPoints()
     main.footer:SetPoint("TOPLEFT",main,"TOPLEFT",15,-bottom)
@@ -240,6 +278,8 @@ function A.Render()
     main.prev:SetEnabled(offset>0)
     main.next:SetEnabled(offset<math.max(0,total-VISIBLE))
     status:SetText(A.InCombat() and L.blocked or not A.rosterOK and L.noRoster or A.status or L.statusReady)
+    warningStatus:SetText(not A.rosterOK and L.conflictUnknown or warningCount>0 and string.format(L.conflictCount,warningCount) or L.conflictNone)
+    if warningCount>0 then warningStatus:SetTextColor(1,0.6,0.3) else warningStatus:SetTextColor(0.65,0.75,0.8) end
     if selectedPreset and not A.db.presets[selectedPreset] then selectedPreset=nil end
     presetSelect:SetText(selectedPreset or L.choose)
     refreshOptions()
@@ -324,7 +364,7 @@ local function makeSettings(parent)
     local f=CreateFrame("Frame",nil,parent)
     f:SetPoint("TOPLEFT",parent,"BOTTOMLEFT",0,-2)
     f:SetPoint("TOPRIGHT",parent,"BOTTOMRIGHT",0,-2)
-    f:SetHeight(130)
+    f:SetHeight(204)
     decorate(f,0.95)
     local heading=label(f,L.options,12,-9,640,"GameFontNormal")
     heading:SetTextColor(0.55,0.83,0.94)
@@ -340,7 +380,16 @@ local function makeSettings(parent)
     addTip(pageLabel,L.page,L.pageTip)
     macroButton=checkbox(f,L.macro,"macro",L.macroTip)
     macroButton:SetPoint("TOPLEFT",364,-66)
-    label(f,L.optionsHint,12,-106,640,"GameFontHighlightSmall")
+    local divider=f:CreateTexture(nil,"ARTWORK")
+    divider:SetPoint("TOPLEFT",12,-100); divider:SetPoint("TOPRIGHT",-12,-100); divider:SetHeight(1); divider:SetColorTexture(0.27,0.45,0.53,0.8)
+    local warningHeading=label(f,L.conflictHeading,12,-108,640,"GameFontNormal")
+    warningHeading:SetTextColor(0.55,0.83,0.94)
+    local positions={{"warnParty",12,-130},{"warnRaid",350,-130},{"warnExclusive",12,-166}}
+    for _,entry in ipairs(positions) do
+        local key=entry[1]
+        local check=checkbox(f,L[key],key,L[key.."Tip"])
+        check:SetPoint("TOPLEFT",entry[2],entry[3]); warningChecks[key]=check
+    end
     f:Hide()
     return f
 end
@@ -397,7 +446,7 @@ function A.InitUI()
     for i=1,VISIBLE do rows[i]=makeRow(i) end
     empty=label(main,"",27,-111,640,"GameFontHighlight")
     main.footer=CreateFrame("Frame",nil,main)
-    main.footer:SetSize(WIDTH-30,90)
+    main.footer:SetSize(WIDTH-30,114)
     main.footer:SetPoint("TOPLEFT",15,-138)
     main.prev=button(main.footer,"<",33,22,function() offset=offset-1; menu:Hide(); A.Render() end)
     main.prev:SetPoint("TOPLEFT",0,0)
@@ -429,6 +478,7 @@ function A.InitUI()
     local apply=button(main.footer,L.apply,112,24,A.ApplySelf)
     apply:SetPoint("TOPRIGHT",0,-60)
     addTip(apply,L.apply,L.applyTip)
+    warningStatus=label(main.footer,"",0,-91,WIDTH-30,"GameFontHighlightSmall")
     settings=makeSettings(main.footer)
     makeMenu()
     main:SetScript("OnShow",function() A.Render() end)

@@ -2,11 +2,12 @@
 ## Title: FantaRaidTotems
 ## Notes: Raid and party totem assignments for World of Warcraft: Forever
 ## Author: Fanta
-## Version: 0.1.0-alpha.3
+## Version: 0.1.0-alpha.4
 ## SavedVariables: FantaRaidTotemsDB
 ## OptionalDeps: TotemTimers, LibStub, LibDataBroker-1.1, LibDBIcon, LibDBIcon-1.0
 ## IconTexture: Interface\Icons\Spell_Nature_StrengthOfEarthTotem02
 Data.lua
 Core.lua
+Conflicts.lua
 UI.lua
 Minimap.lua

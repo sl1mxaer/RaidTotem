@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*-alpha.*']
+    branches: [dev]
+    paths: ['.github/releases/v0.1.0-alpha.4.md']
 permissions:
   contents: write
 jobs:
@@ -16,8 +18,9 @@ jobs:
           set -e
           sudo apt-get update -qq
           sudo apt-get install -y lua5.1
-          for f in Data.lua Core.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua; do luac5.1 -p "$f"; done
+          for f in Data.lua Core.lua Conflicts.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua tests/conflicts.lua; do luac5.1 -p "$f"; done
           lua5.1 tests/smoke.lua
+          lua5.1 tests/conflicts.lua
           for mode in native broker ldb-only; do lua5.1 tests/minimap.lua "$mode"; done
       - name: Build and verify installable ZIP
         shell: bash
@@ -31,7 +34,7 @@ jobs:
           version = re.search(r'^## Version:\s*(\S+)', text, re.M).group(1)
           assert re.fullmatch(r'\d+\.\d+\.\d+-alpha\.\d+', version), version
           files = [toc] + [Path(line.strip().replace('\\', '/')) for line in text.splitlines() if line.strip() and not line.lstrip().startswith('#')]
-          expected = {'FantaRaidTotems.toc', 'Data.lua', 'Core.lua', 'UI.lua', 'Minimap.lua'}
+          expected = {'FantaRaidTotems.toc', 'Data.lua', 'Core.lua', 'Conflicts.lua', 'UI.lua', 'Minimap.lua'}
           assert {str(p) for p in files} == expected
           for p in files:
               assert p.is_file() and not p.is_symlink() and not p.is_absolute() and '..' not in p.parts
@@ -61,6 +64,7 @@ jobs:
             echo "Tag does not match TOC version."
             exit 1
           fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/dev && "$tag" != v0.1.0-alpha.4 ]]; then exit 0; fi
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite it."
             exit 1
@@ -81,5 +85,6 @@ jobs:
 
           **Alpha:** автоматические Lua-тесты пройдены, полная проверка в игре ещё не завершена. Не используйте как подтверждённый стабильный релиз.
           NOTES
+          if [[ -f ".github/releases/$tag.md" ]]; then cat ".github/releases/$tag.md" >> /tmp/release-notes.md; fi
           gh release create "$tag" "$ARCHIVE" --target "$GITHUB_SHA" --prerelease --latest=false --title "FantaRaidTotems $VERSION — тестовая сборка" --notes-file /tmp/release-notes.md
           gh release view "$tag" --json url,isPrerelease,assets,tagName
