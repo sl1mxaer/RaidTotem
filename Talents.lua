@@ -139,6 +139,7 @@ function A.InspectReady(guid)
         local config=Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
         A.talentInfo[ticket.key]=readConfig(config)
     else A.talentInfo[ticket.key]=nil end
+    if not otherInspectOpen() and type(ClearInspectPlayer)=="function" then A.Try(ClearInspectPlayer) end
     if A.Render then A.Render() end
     pump()
 end

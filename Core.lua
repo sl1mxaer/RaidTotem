@@ -110,6 +110,7 @@ function A.RefreshRoster()
             local _,_,sg,_,_,_,_,_,_,assignedRole=A.Try(GetRaidRosterInfo,index)
             group=type(sg)=="number" and sg or 1
             role=assignedRole
+            if A.Try(GetPartyAssignment,"MAINTANK",unit)==true then role="MAINTANK" end
         end
         local m={key=key,short=short,unit=unit,class=class,group=group,role=role,
             guid=A.Try(UnitGUID,unit)}
@@ -242,14 +243,18 @@ local function legacySafe(n) return safeName(n) and not n:find("%s") end
 function A.Announce()
     if not A.grouped or not A.rosterOK or A.InCombat() then return end
     addonSend(A.protocol,"HELLO\t1",groupDist())
-    if A.raid then addonSend(A.legacyProtocol,"protocol 103","RAID") end
+    if A.raid then
+        addonSend(A.legacyProtocol,"protocol 103","RAID")
+        addonSend(A.legacyProtocol,"getprotocol","RAID")
+    end
 end
 
 local function chat(msg,kind,target)
     if A.InCombat() then return false end
     local fn=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if type(fn)~="function" or #msg>255 then return false end
-    return pcall(fn,msg,kind,nil,target)
+    local ok,result=pcall(fn,msg,kind,nil,target and tostring(target) or nil)
+    return ok and A.Public(result) and result~=false
 end
 
 function A.AssignmentText(m)
@@ -277,7 +282,7 @@ function A.Send()
     for _,m in ipairs(shamans) do
         local v=A.Assignment(m.key)
         local es=A.Target(v.es) or ""
-        local msg=table.concat({"SET",m.key,v[1],v[2],v[3],v[4],v.es or "-"},"\t")
+        local msg=table.concat({"SET",m.key,v[1],v[2],v[3],v[4],es~="" and v.es or "-"},"\t")
         count(addonSend(A.protocol,msg,groupDist()))
         -- Historical protocol cannot represent names containing whitespace.
         if A.raid and legacySafe(m.short) then
@@ -329,9 +334,9 @@ local function fromMessage(prefix,msg,distribution,sender)
         elseif parts[1]=="SET" and #parts==7 and distribution~="WHISPER" then
             local m=A.Resolve(parts[2])
             local es=parts[7]~="-" and parts[7] or nil
-            if m and m.class=="SHAMAN" and (not es or A.Target(es)) and acceptTotems(m,parts,3) then
+            if m and m.class=="SHAMAN" and acceptTotems(m,parts,3) then
                 peers[source.key]="Fanta"
-                A.Assignment(m.key).es=es
+                A.Assignment(m.key).es=es and A.Target(es) and es or nil
                 if m.key==A.selfKey then A.Notify(L.received.." "..source.short) end
             end
         end
@@ -393,27 +398,32 @@ function A.ApplySelf()
         local body="#showtooltip\n/castsequence reset=6 "..table.concat(spells,", ")
         local macroName="FantaRTT"
         local idx=A.Try(GetMacroIndexByName,macroName)
+        local priorBody=A.db.macroBodies[A.selfKey]
         local ok,result
         if #body<=255 and not A.InCombat() then
             if type(idx)=="number" and idx>0 and type(EditMacro)=="function" then
                 -- Only overwrite the macro previously written by this addon.
                 local old=A.Try(GetMacroBody,idx)
-                if old and old==A.db.lastMacroBody then
+                if old and (old==priorBody or old==body) then
                     ok,result=pcall(EditMacro,idx,macroName,nil,body)
                 end
-            elseif idx==0 and type(CreateMacro)=="function" then
+            elseif type(GetMacroIndexByName)=="function" and (idx==0 or idx==nil) and type(CreateMacro)=="function" then
                 ok,result=pcall(CreateMacro,macroName,"INV_MISC_QUESTIONMARK",body,1)
             end
         end
-        if ok and A.Public(result) and type(result)=="number" and result>0 then
-            A.db.lastMacroBody=body; good=good+1
+        local afterIndex=A.Try(GetMacroIndexByName,macroName)
+        if ok and type(afterIndex)=="number" and afterIndex>0 and A.Try(GetMacroBody,afterIndex)==body then
+            A.db.macroBodies[A.selfKey]=body; good=good+1
         else
             bad=bad+1; A.Notify(L.noMacro)
         end
     end
     local page=A.db.page
     if page>=1 and page<=3 then
-        if type(SetMultiCastSpell)~="function" or type(GetMultiCastTotemSpells)~="function" then
+        local other=(C_AddOns and A.Try(C_AddOns.IsAddOnLoaded,"TotemTimers")) or A.Try(IsAddOnLoaded,"TotemTimers")
+        if other==true then
+            A.Notify("TotemTimers: "..L.noBar); bad=bad+1
+        elseif type(SetMultiCastSpell)~="function" or type(GetMultiCastTotemSpells)~="function" then
             A.Notify(L.noBar); bad=bad+1
         else
             for i=1,4 do
@@ -434,7 +444,7 @@ local function initDB()
     local d=FantaRaidTotemsDB
     if type(d)~="table" then d={} end
     local defaults={schemaVersion=1,assignments={},presets={},channel="NONE",whisper=true,
-        macro=true,page=0,autoInspect=true}
+        macro=true,page=0,autoInspect=true,macroBodies={}}
     for k,v in pairs(defaults) do if type(d[k])~=type(v) then d[k]=v end end
     d.page=math.max(0,math.min(3,floor(d.page)))
     FantaRaidTotemsDB=d; A.db=d
@@ -472,7 +482,7 @@ f:SetScript("OnEvent",function(self,event,...)
         local ok=A.RefreshRoster()
         if ok then
             if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" or not was then A.Announce() end
-            if A.RefreshOwnTalents then A.RefreshOwnTalents() end
+            if event~="GROUP_ROSTER_UPDATE" and A.RefreshOwnTalents then A.RefreshOwnTalents() end
             if A.MaybeInspect then A.MaybeInspect() end
         end
         redraw()

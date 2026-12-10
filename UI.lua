@@ -184,7 +184,7 @@ local function makeRow(i)
     r.dot.color:SetAllPoints()
     r.dot:SetScript("OnEnter",function()
         local key=r.key
-        if key then tip(r.dot,A.peers[key] and L.knownPeer or L.unknownPeer,A.peers[key]) end
+        if key then tip(r.dot,(A.peers[key] or key==A.selfKey) and L.knownPeer or L.unknownPeer,A.peers[key]) end
     end)
     r.dot:SetScript("OnLeave",leave)
     r.name=label(r,"",24,-11,159,"GameFontHighlight")
@@ -428,9 +428,9 @@ function A.InitUI()
     main.footer=CreateFrame("Frame",nil,main)
     main.footer:SetSize(WIDTH-30,90)
     main.footer:SetPoint("TOPLEFT",15,-138)
-    main.prev=button(main.footer,"<",33,22,function() offset=offset-1; A.Render() end)
+    main.prev=button(main.footer,"<",33,22,function() offset=offset-1; menu:Hide(); A.Render() end)
     main.prev:SetPoint("TOPLEFT",0,0)
-    main.next=button(main.footer,">",33,22,function() offset=offset+1; A.Render() end)
+    main.next=button(main.footer,">",33,22,function() offset=offset+1; menu:Hide(); A.Render() end)
     main.next:SetPoint("LEFT",main.prev,"RIGHT",3,0)
     scrollText=label(main.footer,"",77,-5,90,"GameFontHighlightSmall")
     status=label(main.footer,L.statusReady,157,-5,517,"GameFontHighlightSmall")
@@ -446,7 +446,7 @@ function A.InitUI()
     presetField:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     presetField:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
     label(main.footer,L.presetName,452,-35,200,"GameFontHighlightSmall")
-    local widths={100,120,112,112,100}
+    local widths={90,112,105,105,90}
     local actions={"new","rename","update","load","delete"}
     local x=0
     for i,action in ipairs(actions) do
