@@ -26,3 +26,8 @@
 - Assign Strength of Earth to two shamans across subgroups (both marked); assign Searing to both (no warning). Test Windfury plus Flametongue, including on one shaman; Grace of Air must not conflict with either.
 - Toggle each warning separately; load a preset and receive assignments; check that conflicts involving a shaman beyond the visible page are included. Send remains enabled. Verify header rows are non-clickable and scope tooltips appear.
 - Verify spell scope and stacking in game; check UI at various scales. In combat or with unreadable roster, warnings are unavailable until roster refresh.
+
+## Alpha.5 UI
+
+- Open all four totem menus. Confirm no counter, no arrows and all categories and choices visible at once; choose each type and clear a slot. Selected choice uses a warm highlighted background.
+- Check the 36px element headings align with assigned icons. Compare main window, buttons, settings and popups to FantaTradeOrders. Test screen edges, UI scale, long preset/channel lists (wheel scrolling), and a 40-player raid with more than ten shamans (roster navigation). Verify conflict red outlines, tooltips and settings still work.

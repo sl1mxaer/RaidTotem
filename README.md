@@ -2,7 +2,7 @@
 
 Independent World of Warcraft: Forever raid/party assignment addon, inspired by the functional workflow of RaidTotems by Xianghar. No original source, XML, artwork or bundled libraries are included. The uploaded reference was RaidTotems 1.4 for client 4.3 (Interface 40300).
 
-**Status: 0.1.0-alpha.4 — scope and assignment warnings, not a stable release.**
+**Status: 0.1.0-alpha.5 — FantaTradeOrders visual style (development), not a stable release.**
 
 - /rtt, /raidtotems, /fantaraidtotems
 - Minimap launcher: left click toggles the window, right click sends assignments; drag to move. Uses the shared LibDataBroker/LibDBIcon libraries when loaded at initialization, otherwise a named native minimap button for collector discovery. Position is saved. No required libraries.
@@ -39,3 +39,7 @@ Download the installable FantaRaidTotems ZIP from https://github.com/sl1mxaer/Ra
 ## Alpha.4: assignment warnings
 
 Classifies all 21 catalogue entries by raid, party or utility. Checks duplicates within the same subgroup, raid-wide duplicates, and Windfury/Flametongue exclusive buffs (including on the same shaman). Each rule can be disabled. Advisory only: actual range, aura uptime and stacking are not evaluated. Sources: https://wowforevercodex.com/blog/2026-10-16-wow-forever-raid-wide-buffs and https://www.wowhead.com/forever/changes/spellbook/shaman/stoneskin-totem. Group scope and stacking should be verified in the client. A release-request file triggers only the explicitly requested alpha.4 build; ordinary changes to code or TOC do not publish.
+
+## Alpha.5 (dev)
+
+UI theme follows the actual FantaTradeOrders UI.lua at sl1mxaer/FantaTradeOrders commit 6793e792fe417e4e97b7c9dfc44ec85289b605a4: gold text, warm dark backdrops, flat buttons, striped rows and matching native checkboxes. All totem choices fit without pagination or counters. Long generic menus retain wheel scrolling with a slim indicator. The element header icons match the 36px assignment icons. No gameplay or protocol changes. Alpha.4 remains the published test build until explicitly releasing a new version.
