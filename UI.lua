@@ -191,6 +191,8 @@ local function makeMenu()
             if self.entry and self.entry.tooltip then tip(self,self.entry.label,self.entry.tooltip) end
         end)
         b:SetScript("OnLeave",leave)
+        b:EnableMouseWheel(true)
+        b:SetScript("OnMouseWheel",function(_,delta) menuOffset=menuOffset-delta*3; menuRender() end)
         menu.items[i]=b
     end
     menu.track=menu:CreateTexture(nil,"ARTWORK")

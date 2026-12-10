@@ -18,9 +18,10 @@ jobs:
           set -e
           sudo apt-get update -qq
           sudo apt-get install -y lua5.1
-          for f in Data.lua Core.lua Conflicts.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua tests/conflicts.lua; do luac5.1 -p "$f"; done
+          for f in Data.lua Core.lua Conflicts.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua tests/conflicts.lua tests/ui.lua; do luac5.1 -p "$f"; done
           lua5.1 tests/smoke.lua
           lua5.1 tests/conflicts.lua
+          lua5.1 tests/ui.lua
           for mode in native broker ldb-only; do lua5.1 tests/minimap.lua "$mode"; done
       - name: Build and verify installable ZIP
         shell: bash
