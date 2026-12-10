@@ -86,6 +86,7 @@ local function position(b, angle)
 end
 
 local function stopDrag(b)
+    if not b.dragging then return end
     b:SetScript("OnUpdate", nil)
     b.dragging = nil
     b:UnlockHighlight()

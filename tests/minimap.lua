@@ -5,9 +5,14 @@ local toggles,sends,frames,registrations=0,0,0,0
 function A.ToggleUI() toggles=toggles+1 end
 function A.Send() sends=sends+1 end
 function GetLocale() return "enUS" end
+function GetCursorPosition() return 200,100 end
+function InCombatLockdown() return false end
 local function obj()
     local o={scripts={}}
     setmetatable(o,{__index=function(_,k)
+        if k=="dragging" or k=="normal" or k=="relative" or k=="parent" then return nil end
+        if k=="GetCenter" then return function() return 100,100 end end
+        if k=="GetEffectiveScale" then return function() return 1 end end
         if k=="GetFrameLevel" then return function() return 1 end end
         if k=="GetWidth" or k=="GetHeight" then return function() return 140 end end
         return function() end
@@ -68,6 +73,12 @@ else
     assert(b.icon==b:GetNormalTexture() and b:GetParent()==Minimap)
     b.scripts.OnClick(b,"LeftButton")
     b.scripts.OnClick(b,"RightButton")
+    b.scripts.OnDragStart(b)
+    assert(type(b.scripts.OnUpdate)=="function")
+    b.scripts.OnUpdate(b)
+    assert(A.db.minimap.minimapPos==0)
+    b.scripts.OnDragStop(b)
+    assert(not b.scripts.OnUpdate)
     -- A collector owns the placement; drag must not take it back.
     b.parent=obj()
     b.scripts.OnDragStart(b)
