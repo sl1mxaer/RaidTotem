@@ -462,15 +462,4 @@ function A.InitUI()
     main:SetScript("OnShow",function() A.Render() end)
     main:SetScript("OnHide",function() menu:Hide(); leave(); A.StopInspect() end)
     if type(UISpecialFrames)=="table" then table.insert(UISpecialFrames,"FantaRaidTotemsFrame") end
-    -- Optional broker launcher when a separately installed broker library is present.
-    if LibStub then
-        local ok,broker=pcall(function() return LibStub:GetLibrary("LibDataBroker-1.1",true) end)
-        if ok and broker then
-            pcall(function()
-                broker:NewDataObject("FantaRaidTotems",{type="launcher",icon=A.elements[4].icon,
-                    OnClick=function(_,mouse) if mouse=="RightButton" then A.Send() else A.ToggleUI() end end,
-                    OnTooltipShow=function(tooltip) tooltip:AddLine("FantaRaidTotems"); tooltip:AddLine(L.title) end})
-            end)
-        end
-    end
 end

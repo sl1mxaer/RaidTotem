@@ -9,3 +9,9 @@
 7. On a shaman, choose known spells. Click Apply to self with macro enabled, inspect FantaRTT macro body. Enable one native Call page, click Apply, check actual native totem bar (including ranks). Test three pages only when learned. Do not cast automatically.
 8. Enter combat; attempt Send, Apply, and Inspect. Expect refusal, no blocked-action popup, no taint; after leaving combat refresh and repeat.
 9. Verify /reload and cold restart with settings. Test /rtt debug. Legacy TotemTimers and interoperability require separate two-client tests.
+
+## Alpha 2 minimap checklist
+
+- Fully restart WoW after updating the TOC. With no icon collector, confirm the icon appears, left click toggles the window, hover shows a tooltip, and dragging saves position through /reload.
+- Enable your minimap button collector, reload, confirm exactly one icon in the drawer and no extra icon left on the minimap. Test clicks and tooltip inside the drawer, then disable the collector and restart to check the standalone icon returns.
+- /rtt debug reports `minimap LibDBIcon-1.0` or `minimap native: FantaRaidTotemsMinimapButton`. Test with and without shared libraries; no library installation is mandatory.

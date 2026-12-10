@@ -467,6 +467,7 @@ f:SetScript("OnEvent",function(self,event,...)
         end
         A.ready=true
         if A.InitUI then A.InitUI() end
+        if A.InitMinimap then A.InitMinimap() end
     elseif event=="CHAT_MSG_ADDON" then fromMessage(...)
     elseif event=="PLAYER_REGEN_DISABLED" then
         A.rosterOK=false
@@ -478,6 +479,7 @@ f:SetScript("OnEvent",function(self,event,...)
         if A.RefreshOwnTalents then A.RefreshOwnTalents() end
         redraw()
     else
+        if event=="PLAYER_LOGIN" and A.InitMinimap then A.InitMinimap() end
         local was=A.grouped
         local ok=A.RefreshRoster()
         if ok then
@@ -499,6 +501,7 @@ SlashCmdList.FANTARAIDTOTEMS=function(msg)
         print("FantaRaidTotems",v,b,toc,"project",WOW_PROJECT_ID)
         print("roster",A.rosterOK,#roster,#shamans,"multicast",type(SetMultiCastSpell),type(GetMultiCastTotemSpells))
         print("traits",type(C_Traits),type(NotifyInspect),"macro",type(CreateMacro),type(EditMacro))
+        print("minimap",A.minimapMode or "not initialized")
         return
     end
     if A.ToggleUI then A.ToggleUI() end
