@@ -1,0 +1,83 @@
+name: Package test release
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/test-release.yml'
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Lua
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y lua5.1
+          for f in Data.lua Core.lua Talents.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua; do luac5.1 -p "$f"; done
+          lua5.1 tests/smoke.lua
+          for mode in native broker ldb-only; do lua5.1 tests/minimap.lua "$mode"; done
+      - name: Build and verify installable ZIP
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re, zipfile
+          name = 'FantaRaidTotems'
+          toc = Path(name + '.toc')
+          text = toc.read_text(encoding='utf-8-sig')
+          version = re.search(r'^## Version:\s*(\S+)', text, re.M).group(1)
+          assert re.fullmatch(r'\d+\.\d+\.\d+-alpha\.\d+', version), version
+          files = [toc] + [Path(line.strip().replace('\\', '/')) for line in text.splitlines() if line.strip() and not line.lstrip().startswith('#')]
+          expected = {'FantaRaidTotems.toc', 'Data.lua', 'Core.lua', 'Talents.lua', 'UI.lua', 'Minimap.lua'}
+          assert {str(p) for p in files} == expected
+          for p in files:
+              assert p.is_file() and not p.is_symlink() and not p.is_absolute() and '..' not in p.parts
+          dist = Path('dist')
+          dist.mkdir(exist_ok=True)
+          archive = dist / (name + '-v' + version + '.zip')
+          with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+              for p in files:
+                  z.write(p, name + '/' + p.as_posix())
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              assert set(z.namelist()) == {name + '/' + p.as_posix() for p in files}
+              for p in files:
+                  assert z.read(name + '/' + p.as_posix()) == p.read_bytes()
+              print('\n'.join(z.namelist()))
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+              f.write('VERSION=' + version + '\nARCHIVE=' + str(archive) + '\n')
+          PY
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it."
+            exit 1
+          fi
+          cat > /tmp/release-notes.md <<'NOTES'
+          ## Тестовая сборка для WoW Forever
+
+          Скачайте именно архив FantaRaidTotems из раздела Assets, а не Source code.
+
+          1. Закройте WoW.
+          2. Распакуйте архив в папку Interface/AddOns вашего клиента Forever.
+          3. Проверьте, что файл FantaRaidTotems.toc находится в Interface/AddOns/FantaRaidTotems/.
+          4. Запустите игру, включите аддон и используйте /rtt или иконку миникарты.
+
+          Не нужны Git или дополнительные библиотеки.
+
+          Основные проверки: назначение четырех тотемов шаманам, Earth Shield, обмен назначениями, осмотр талантов, макрос и панель тотемов, наборы, миникарта и сборщики иконок. Для ошибок включите /console scriptErrors 1; диагностика: /rtt debug.
+
+          **Alpha:** автоматические Lua-тесты пройдены, полная проверка в игре ещё не завершена. Не используйте как подтверждённый стабильный релиз.
+          NOTES
+          gh release create "$tag" "$ARCHIVE" --target "$GITHUB_SHA" --prerelease --latest=false --title "FantaRaidTotems $VERSION — тестовая сборка" --notes-file /tmp/release-notes.md
+          gh release view "$tag" --json url,isPrerelease,assets,tagName
