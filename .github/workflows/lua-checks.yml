@@ -12,6 +12,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
       - run: |
-          for f in Data.lua Core.lua Talents.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua; do luac5.1 -p "$f"; done
+          for f in Data.lua Core.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua; do luac5.1 -p "$f"; done
           lua5.1 tests/smoke.lua
           for mode in native broker ldb-only; do lua5.1 tests/minimap.lua "$mode" || exit 1; done

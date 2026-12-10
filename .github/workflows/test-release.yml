@@ -5,6 +5,7 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/test-release.yml'
+      - 'FantaRaidTotems.toc'
 permissions:
   contents: write
 jobs:
@@ -18,7 +19,7 @@ jobs:
           set -e
           sudo apt-get update -qq
           sudo apt-get install -y lua5.1
-          for f in Data.lua Core.lua Talents.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua; do luac5.1 -p "$f"; done
+          for f in Data.lua Core.lua UI.lua Minimap.lua tests/smoke.lua tests/minimap.lua; do luac5.1 -p "$f"; done
           lua5.1 tests/smoke.lua
           for mode in native broker ldb-only; do lua5.1 tests/minimap.lua "$mode"; done
       - name: Build and verify installable ZIP
@@ -33,7 +34,7 @@ jobs:
           version = re.search(r'^## Version:\s*(\S+)', text, re.M).group(1)
           assert re.fullmatch(r'\d+\.\d+\.\d+-alpha\.\d+', version), version
           files = [toc] + [Path(line.strip().replace('\\', '/')) for line in text.splitlines() if line.strip() and not line.lstrip().startswith('#')]
-          expected = {'FantaRaidTotems.toc', 'Data.lua', 'Core.lua', 'Talents.lua', 'UI.lua', 'Minimap.lua'}
+          expected = {'FantaRaidTotems.toc', 'Data.lua', 'Core.lua', 'UI.lua', 'Minimap.lua'}
           assert {str(p) for p in files} == expected
           for p in files:
               assert p.is_file() and not p.is_symlink() and not p.is_absolute() and '..' not in p.parts
@@ -75,7 +76,7 @@ jobs:
 
           Не нужны Git или дополнительные библиотеки.
 
-          Основные проверки: назначение четырех тотемов шаманам, Earth Shield, обмен назначениями, осмотр талантов, макрос и панель тотемов, наборы, миникарта и сборщики иконок. Для ошибок включите /console scriptErrors 1; диагностика: /rtt debug.
+          Основные проверки: назначение четырех тотемов шаманам, обмен назначениями, макрос и панель тотемов, наборы, миникарта и сборщики иконок. Для ошибок включите /console scriptErrors 1; диагностика: /rtt debug.
 
           **Alpha:** автоматические Lua-тесты пройдены, полная проверка в игре ещё не завершена. Не используйте как подтверждённый стабильный релиз.
           NOTES

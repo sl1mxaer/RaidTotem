@@ -1,8 +1,8 @@
 local name, A = ...
 local L = A.L
 local floor = math.floor
-local roster, byName, shamans, tanks, peers = {}, {}, {}, {}, {}
-A.roster, A.byName, A.shamans, A.tanks, A.peers = roster, byName, shamans, tanks, peers
+local roster, byName, shamans, peers = {}, {}, {}, {}
+A.roster, A.byName, A.shamans, A.peers = roster, byName, shamans, peers
 A.ready = false
 A.rosterOK = false
 
@@ -80,13 +80,14 @@ end
 
 local function wipeTable(t) for k in pairs(t) do t[k]=nil end end
 
+local validTotem
 function A.Assignment(key)
     local v = A.db.assignments[key]
     if type(v) ~= "table" then v={}; A.db.assignments[key]=v end
     for i=1,4 do
-        if type(v[i])~="number" or v[i]<0 or v[i]~=floor(v[i]) then v[i]=0 end
+        v[i]=validTotem(i,v[i]) or 0
     end
-    if type(v.es)~="string" then v.es=nil end
+    v.es=nil -- remove obsolete alpha.2 Earth Shield assignment
     return v
 end
 
@@ -100,24 +101,20 @@ function A.RefreshRoster()
     end
     local myKey=identity("player")
     if not myKey then A.rosterOK=false; return false end
-    local nextRoster,nextBy,nextShamans,nextTanks={},{},{},{}
+    local nextRoster,nextBy,nextShamans={},{},{}
     local function add(unit,index)
         local key,short=identity(unit)
         local _,class=A.Try(UnitClass,unit)
         if not key or not class then return false end
-        local group,role=1,nil
+        local group=1
         if isRaid and index then
-            local _,_,sg,_,_,_,_,_,_,assignedRole=A.Try(GetRaidRosterInfo,index)
+            local _,_,sg=A.Try(GetRaidRosterInfo,index)
             group=type(sg)=="number" and sg or 1
-            role=assignedRole
-            if A.Try(GetPartyAssignment,"MAINTANK",unit)==true then role="MAINTANK" end
         end
-        local m={key=key,short=short,unit=unit,class=class,group=group,role=role,
-            guid=A.Try(UnitGUID,unit)}
+        local m={key=key,short=short,unit=unit,class=class,group=group}
         if not nextBy[key] then
             nextRoster[#nextRoster+1]=m; nextBy[key]=m
             if class=="SHAMAN" then nextShamans[#nextShamans+1]=m end
-            if role=="MAINTANK" then nextTanks[#nextTanks+1]=m end
         end
         return true
     end
@@ -137,36 +134,16 @@ function A.RefreshRoster()
     end
     table.sort(nextShamans,order)
     table.sort(nextRoster,function(a,b) return a.key<b.key end)
-    wipeTable(roster); wipeTable(byName); wipeTable(shamans); wipeTable(tanks)
+    wipeTable(roster); wipeTable(byName); wipeTable(shamans)
     for i,m in ipairs(nextRoster) do roster[i]=m; byName[m.key]=m end
     for i,m in ipairs(nextShamans) do shamans[i]=m; A.Assignment(m.key) end
-    for i,m in ipairs(nextTanks) do tanks[i]=m end
     for k in pairs(peers) do if not byName[k] then peers[k]=nil end end
     A.selfKey=myKey; A.grouped=isGroup; A.raid=isRaid; A.rosterOK=true
     return true
 end
 
-function A.Target(v)
-    if not v then return nil end
-    local slot=tonumber(v:match("^MT:(%d+)$"))
-    if slot then
-        local m=tanks[slot]
-        return m and m.key or nil
-    end
-    local m=A.Resolve(v)
-    return m and m.key or nil
-end
-
-function A.TargetLabel(v)
-    if not v then return L.none end
-    local slot=tonumber(v:match("^MT:(%d+)$"))
-    local target=A.Target(v)
-    local m=target and byName[target]
-    if slot then return "MT"..slot..(m and (" ("..m.short..")") or " (?)") end
-    return m and m.short or v.." (?)"
-end
-
-local function validTotem(slot,id)
+validTotem=function(slot,id)
+    if not A.elements[slot] then return nil end
     if id==0 then return 0 end
     if type(id)~="number" or id<1 or id~=floor(id) then return nil end
     local n=A.Spell(id)
@@ -182,18 +159,11 @@ function A.SetTotem(key,slot,id)
     if valid~=nil then A.Assignment(key)[slot]=valid; redraw() end
 end
 
-function A.SetTarget(key,target)
-    if not byName[key] or byName[key].class~="SHAMAN" then return end
-    if target and not A.Target(target) then return end
-    A.Assignment(key).es=target
-    redraw()
-end
-
 local function snapshot()
     local result={}
     for _,m in ipairs(shamans) do
         local s=A.Assignment(m.key)
-        result[m.key]={s[1],s[2],s[3],s[4],es=s.es}
+        result[m.key]={s[1],s[2],s[3],s[4]}
     end
     return result
 end
@@ -213,7 +183,6 @@ function A.LoadPreset(label)
         if type(v)=="table" then
             local s=A.Assignment(m.key)
             for i=1,4 do s[i]=validTotem(i,v[i]) or 0 end
-            s.es=type(v.es)=="string" and v.es or nil
         end
     end
     redraw(); return true
@@ -262,8 +231,7 @@ function A.AssignmentText(m)
     local list={}
     for i=1,4 do if v[i]>0 then list[#list+1]=A.SpellLabel(v[i]) end end
     local desc=#list>0 and table.concat(list,", ") or L.none
-    local target=A.Target(v.es)
-    return m.short..": "..desc,target and ((A.Spell(974) or L.shield)..": "..m.short.." -> "..target) or nil
+    return m.short..": "..desc
 end
 
 function A.Send()
@@ -281,27 +249,19 @@ function A.Send()
     local function count(ok) if ok then good=good+1 else bad=bad+1 end end
     for _,m in ipairs(shamans) do
         local v=A.Assignment(m.key)
-        local es=A.Target(v.es) or ""
-        local msg=table.concat({"SET",m.key,v[1],v[2],v[3],v[4],es~="" and v.es or "-"},"\t")
+        -- Keep the retired target field as "-" for alpha.2 wire compatibility.
+        local msg=table.concat({"SET",m.key,v[1],v[2],v[3],v[4],"-"},"\t")
         count(addonSend(A.protocol,msg,groupDist()))
         -- Historical protocol cannot represent names containing whitespace.
         if A.raid and legacySafe(m.short) then
             count(addonSend(A.legacyProtocol,table.concat({"totems",m.short,v[1],v[2],v[3],v[4]}," "),"RAID"))
-            local em=A.Resolve(es)
-            if em and legacySafe(em.short) then
-                count(addonSend(A.legacyProtocol,"es "..m.short.." "..em.short,"RAID"))
-                local mt=v.es and v.es:match("^MT:(%d+)$")
-                if mt then count(addonSend(A.legacyProtocol,"esmt "..m.short.." MT"..mt,"RAID")) end
-            end
         end
-        local text,shield=A.AssignmentText(m)
+        local text=A.AssignmentText(m)
         if kind then
             count(chat(text,kind,target))
-            if shield then count(chat(shield,kind,target)) end
         end
         if m.key~=A.selfKey and not peers[m.key] and (not kind or A.db.whisper) then
             count(chat("FantaRaidTotems: "..text,"WHISPER",m.key))
-            if shield then count(chat(shield,"WHISPER",m.key)) end
         end
     end
     A.Notify(L.sent..": "..good.." / "..bad)
@@ -333,10 +293,8 @@ local function fromMessage(prefix,msg,distribution,sender)
             if new then addonSend(A.protocol,"HELLO\t1","WHISPER",source.key) end
         elseif parts[1]=="SET" and #parts==7 and distribution~="WHISPER" then
             local m=A.Resolve(parts[2])
-            local es=parts[7]~="-" and parts[7] or nil
             if m and m.class=="SHAMAN" and acceptTotems(m,parts,3) then
                 peers[source.key]="Fanta"
-                A.Assignment(m.key).es=es and A.Target(es) and es or nil
                 if m.key==A.selfKey then A.Notify(L.received.." "..source.short) end
             end
         end
@@ -355,12 +313,6 @@ local function fromMessage(prefix,msg,distribution,sender)
             if m and m.class=="SHAMAN" then
                 if p[1]=="totems" and #p==6 and (distribution~="WHISPER" or m.key==source.key) then
                     if acceptTotems(m,p,3) and m.key==A.selfKey then A.Notify(L.received.." "..source.short) end
-                elseif p[1]=="es" and distribution~="WHISPER" then
-                    local t=A.Resolve(p[3])
-                    if t then A.Assignment(m.key).es=t.key end
-                elseif p[1]=="esmt" and distribution~="WHISPER" then
-                    local mt=p[3] and p[3]:match("^MT(%d+)$")
-                    if mt and tanks[tonumber(mt)] then A.Assignment(m.key).es="MT:"..mt end
                 end
             end
         end
@@ -443,10 +395,22 @@ end
 local function initDB()
     local d=FantaRaidTotemsDB
     if type(d)~="table" then d={} end
-    local defaults={schemaVersion=1,assignments={},presets={},channel="NONE",whisper=true,
-        macro=true,page=0,autoInspect=true,macroBodies={}}
+    local defaults={schemaVersion=2,assignments={},presets={},channel="NONE",whisper=true,
+        macro=true,page=0,macroBodies={}}
     for k,v in pairs(defaults) do if type(d[k])~=type(v) then d[k]=v end end
     d.page=math.max(0,math.min(3,floor(d.page)))
+    -- Migrate old assignments and presets without losing valid totems or settings.
+    if d.schemaVersion<2 then
+        local function clean(v)
+            if type(v)~="table" then return end
+            -- Frost Resistance was already in the correct Fire slot.
+            for i=1,4 do v[i]=validTotem(i,v[i]) or 0 end
+            v.es=nil
+        end
+        for _,v in pairs(d.assignments) do clean(v) end
+        for _,set in pairs(d.presets) do if type(set)=="table" then for _,v in pairs(set) do clean(v) end end end
+        d.autoInspect=nil; d.schemaVersion=2
+    end
     FantaRaidTotemsDB=d; A.db=d
 end
 
@@ -458,7 +422,7 @@ f:SetScript("OnEvent",function(self,event,...)
         initDB()
         self:UnregisterEvent("ADDON_LOADED")
         for _,e in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","GROUP_ROSTER_UPDATE","PLAYER_REGEN_ENABLED",
-            "PLAYER_REGEN_DISABLED","CHAT_MSG_ADDON","INSPECT_READY","TRAIT_CONFIG_UPDATED","ACTIVE_COMBAT_CONFIG_CHANGED","SPELLS_CHANGED"}) do
+            "PLAYER_REGEN_DISABLED","CHAT_MSG_ADDON","SPELLS_CHANGED"}) do
             pcall(self.RegisterEvent,self,e)
         end
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
@@ -471,21 +435,14 @@ f:SetScript("OnEvent",function(self,event,...)
     elseif event=="CHAT_MSG_ADDON" then fromMessage(...)
     elseif event=="PLAYER_REGEN_DISABLED" then
         A.rosterOK=false
-        if A.StopInspect then A.StopInspect() end
         redraw()
-    elseif event=="INSPECT_READY" then
-        if A.InspectReady then A.InspectReady(...) end
-    elseif event=="TRAIT_CONFIG_UPDATED" or event=="ACTIVE_COMBAT_CONFIG_CHANGED" or event=="SPELLS_CHANGED" then
-        if A.RefreshOwnTalents then A.RefreshOwnTalents() end
-        redraw()
+    elseif event=="SPELLS_CHANGED" then redraw()
     else
         if event=="PLAYER_LOGIN" and A.InitMinimap then A.InitMinimap() end
         local was=A.grouped
         local ok=A.RefreshRoster()
         if ok then
             if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" or not was then A.Announce() end
-            if event~="GROUP_ROSTER_UPDATE" and A.RefreshOwnTalents then A.RefreshOwnTalents() end
-            if A.MaybeInspect then A.MaybeInspect() end
         end
         redraw()
     end
@@ -496,11 +453,26 @@ SLASH_FANTARAIDTOTEMS2="/raidtotems"
 SLASH_FANTARAIDTOTEMS3="/fantaraidtotems"
 SlashCmdList.FANTARAIDTOTEMS=function(msg)
     if not A.ready then return end
+    if msg=="totems" then
+        if A.InCombat() then A.Notify(L.blocked); return end
+        for i,element in ipairs(A.elements) do
+            local values={pcall(GetMultiCastTotemSpells,i)}
+            local list={}
+            if values[1] then
+                for j=2,#values do
+                    local id=values[j]
+                    if A.Public(id) and type(id)=="number" then list[#list+1]=id..": "..A.SpellLabel(id) end
+                end
+            end
+            print(L[element.key]..": "..(#list>0 and table.concat(list,", ") or L.noData))
+        end
+        return
+    end
     if msg=="debug" then
         local v,b,_,toc=GetBuildInfo()
         print("FantaRaidTotems",v,b,toc,"project",WOW_PROJECT_ID)
         print("roster",A.rosterOK,#roster,#shamans,"multicast",type(SetMultiCastSpell),type(GetMultiCastTotemSpells))
-        print("traits",type(C_Traits),type(NotifyInspect),"macro",type(CreateMacro),type(EditMacro))
+        print("macro",type(CreateMacro),type(EditMacro))
         print("minimap",A.minimapMode or "not initialized")
         return
     end

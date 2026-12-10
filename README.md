@@ -2,11 +2,11 @@
 
 Independent World of Warcraft: Forever raid/party assignment addon, inspired by the functional workflow of RaidTotems by Xianghar. No original source, XML, artwork or bundled libraries are included. The uploaded reference was RaidTotems 1.4 for client 4.3 (Interface 40300).
 
-**Status: 0.1.0-alpha.2 — minimap launcher test candidate, not a stable release.**
+**Status: 0.1.0-alpha.3 — Forever-specific catalogue and streamlined UI, not a stable release.**
 
 - /rtt, /raidtotems, /fantaraidtotems
 - Minimap launcher: left click toggles the window, right click sends assignments; drag to move. Uses the shared LibDataBroker/LibDBIcon libraries when loaded at initialization, otherwise a named native minimap button for collector discovery. Position is saved. No required libraries.
-- One row per shaman, subgroup, talent summary/inspection, four totem assignments and Earth Shield target (including main tanks).
+- One row per shaman, subgroup, four element assignments; 21 catalogue entries, from Forever spellbook data. No talent inspection or Earth Shield.
 - Party/raid and whisper distribution, custom channels, version handshake, best-effort historical RAIDTOTEMS protocol 103 for unambiguous single-token names.
 - Named presets, saved settings, optional FantaRTT castsequence macro and native three-page multicast bar setup via explicit Apply to self.
 - English, Russian, German and French UI; spell names use the game locale.
@@ -21,7 +21,7 @@ Clone the dev branch into an AddOns folder named exactly FantaRaidTotems (the re
 ## Current limitations
 
 Client source reviewed: Gethe/wow-ui-source, forever, 1.60.1.71346. Interface 16001 is the previously runtime-confirmed project baseline and is still used by the current ForeverTotems reference addon; verify /dump select(4,GetBuildInfo()).
-Actual game testing is required. Native multicast setters, macro APIs, talent inspection and chat restrictions are not assumed working solely from source. Empty multicast slots are not cleared automatically. No spell is cast by the addon. Earth Shield target is an assignment only, not a claim that the shaman has learned it. The legacy protocol does not support names containing whitespace. TotemTimers detection skips native multicast writes when loaded; oRA-specific integration is not implemented. Minimap integration uses the standard LibDBIcon registration when both shared libraries are present, otherwise a native button named FantaRaidTotemsMinimapButton. It never forces a reparent or reanchor after initialization; collectors manage the layout. Collector-specific compatibility is not yet verified in the game. Talent inspection is throttled and optional; no automatic combat inspection. Received assignments do not automatically modify a player's macro or bar; the player explicitly applies them. Incoming group messages are ignored while restricted/in combat. The original 4.3 talent icons are replaced with Forever trait-tree points and learned talent details. Third-party legacy protocol acceptance requires runtime validation.
+Actual game testing is required. Native multicast setters, macro APIs and chat restrictions are not assumed working solely from source. Empty multicast slots are not cleared automatically. No spell is cast by the addon. The legacy protocol does not support names containing whitespace. TotemTimers detection skips native multicast writes when loaded; oRA-specific integration is not implemented. Minimap integration uses the standard LibDBIcon registration when both shared libraries are present, otherwise a native button named FantaRaidTotemsMinimapButton. It never forces a reparent or reanchor after initialization; collectors manage the layout. Collector-specific compatibility is not yet verified in the game. Received assignments do not automatically modify a player's macro or bar; the player explicitly applies them. Incoming group messages are ignored while restricted/in combat. Third-party legacy protocol acceptance requires runtime validation.
 
 ## Sources
 
@@ -31,3 +31,7 @@ Actual game testing is required. Native multicast setters, macro APIs, talent in
 - https://warcraft.wiki.gg/wiki/API_SetMultiCastSpell
 
 See TESTING.md for the initial verification procedure.
+
+## Test release
+
+Download the installable FantaRaidTotems ZIP from https://github.com/sl1mxaer/RaidTotem/releases (not Source code). The alpha.3 migration preserves valid assignments and presets, removes retired Earth Shield data and invalid totems. The 21-spell catalogue excludes unconfirmed Decoy Totem; confirm actual learned spell IDs and element slots with `/rtt totems` on a shaman. The legacy wire target field remains an ignored placeholder for alpha.2 compatibility. Settings use checkboxes and localized tooltips.

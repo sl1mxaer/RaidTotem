@@ -34,7 +34,7 @@ function CreateFrame()
     return f
 end
 local known={[3599]="Searing Totem",[8227]="Flametongue Totem",[8075]="Strength of Earth Totem",
-    [5394]="Healing Stream Totem",[8512]="Windfury Totem",[974]="Earth Shield",[3606]="Searing Totem"}
+    [5394]="Healing Stream Totem",[8512]="Windfury Totem",[3606]="Searing Totem",[8181]="Frost Resistance Totem",[8184]="Fire Resistance Totem",[425874]="Decoy Totem"}
 C_Spell={GetSpellInfo=function(id) if known[id] then return {name=known[id],iconID=id} end end}
 local sends,chat,bar={},{},{}
 Enum={SendAddonMessageResult={Success=0}}
@@ -57,15 +57,20 @@ end
 function SetMultiCastSpell(slot,id) assert(not combat); bar[slot]=id end
 SlashCmdList={}
 DEFAULT_CHAT_FRAME={AddMessage=function() end}
-for _,file in ipairs({"Data.lua","Core.lua","Talents.lua","UI.lua"}) do
+for _,file in ipairs({"Data.lua","Core.lua","UI.lua"}) do
     assert(loadfile(file))
 end
-for _,file in ipairs({"Data.lua","Core.lua","Talents.lua"}) do
+for _,file in ipairs({"Data.lua","Core.lua"}) do
     assert(loadfile(file))(addon,A)
 end
 local f=frames[1]
 local function fire(e,...) f.OnEvent(f,e,...) end
+FantaRaidTotemsDB={schemaVersion=1,assignments={["Tester-Realm"]={3599,425874,5394,8512,es="Tank-Realm"}},presets={Old={["Tester-Realm"]={8181,425874,8184,8512,es="Tank-Realm"}}},autoInspect=true}
 fire("ADDON_LOADED",addon)
+assert(A.db.schemaVersion==2 and A.db.autoInspect==nil)
+assert(A.db.presets.Old["Tester-Realm"][1]==8181 and A.db.presets.Old["Tester-Realm"][2]==0 and A.db.presets.Old["Tester-Realm"].es==nil)
+assert(A.ValidTotem(1,8181)==8181 and A.ValidTotem(3,8184)==8184 and A.ValidTotem(2,425874)==nil)
+assert(#A.elements[1].spells==4 and #A.elements[2].spells==5 and #A.elements[3].spells==6 and #A.elements[4].spells==6)
 fire("PLAYER_LOGIN")
 assert(A.ready and A.rosterOK and #A.shamans==1 and A.selfKey=="Tester-Realm")
 local me=A.selfKey
@@ -84,13 +89,11 @@ assert(macro and macro:find("Searing Totem",1,true))
 assert(bar[133]==3606 and bar[134]==8075 and bar[135]==5394 and bar[136]==8512)
 grouped,raid=true,true
 fire("GROUP_ROSTER_UPDATE")
-assert(A.rosterOK and #A.shamans==2 and #A.tanks==1)
-A.SetTarget(me,"MT:1")
-assert(A.Target(A.Assignment(me).es)=="Tank-Realm")
+assert(A.rosterOK and #A.shamans==2 and A.SetTarget==nil and A.Target==nil)
 fire("CHAT_MSG_ADDON","FantaRT","HELLO\t1","RAID","Other-Realm")
 assert(A.peers["Other-Realm"]=="Fanta")
 fire("CHAT_MSG_ADDON","FantaRT","SET\tTester-Realm\t8227\t0\t0\t0\tMT:1","RAID","Other-Realm")
-assert(A.Assignment(me)[1]==8227 and A.Assignment(me).es=="MT:1")
+assert(A.Assignment(me)[1]==8227 and A.Assignment(me).es==nil)
 fire("CHAT_MSG_ADDON","FantaRT","SET\tTester-Realm\t8075\t0\t0\t0\t-","RAID","Other-Realm")
 assert(A.Assignment(me)[1]==8227) -- wrong element rejected atomically
 fire("CHAT_MSG_ADDON","FantaRT","SET\tTester-Realm\t3599\t0\t0\t0\t-","RAID","Stranger-Realm")
